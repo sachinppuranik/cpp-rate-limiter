@@ -1,5 +1,7 @@
 # cpp-rate-limiter
 
+![CI](https://github.com/sachinppuranik/cpp-rate-limiter/actions/workflows/ci.yml/badge.svg)
+
 A thread-safe Token Bucket rate limiter in modern C++17.
 
 ## Why Token Bucket
@@ -39,6 +41,16 @@ if (limiter.tryAcquire()) {
 }
 ```
 
+## Correctness
+
+The test suite includes an 8-thread contention stress test that drains
+a shared bucket concurrently and asserts the total successful
+acquisitions never exceed capacity, regardless of scheduling. CI runs
+this under both g++ and clang++ with `-Wall -Wextra -Werror`, and
+separately under **ThreadSanitizer** to catch data races that a passing
+assertion alone won't surface. All pass clean with zero warnings and
+zero races reported.
+
 ## Build and test
 
 ```bash
@@ -46,6 +58,17 @@ mkdir build && cd build
 cmake ..
 make
 ./test_rate_limiter
+```
+
+Or without CMake:
+
+```bash
+g++ -std=c++17 -Wall -Wextra -pthread -Iinclude tests/test_rate_limiter.cpp -o test_rate_limiter
+./test_rate_limiter
+
+# Under ThreadSanitizer, to verify no data races
+g++ -std=c++17 -Wall -Wextra -pthread -fsanitize=thread -Iinclude tests/test_rate_limiter.cpp -o test_rate_limiter_tsan
+./test_rate_limiter_tsan
 ```
 
 ## Complexity
