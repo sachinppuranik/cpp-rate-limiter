@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        compiler: [g++, clang++]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and run tests
+        run: |
+          ${{ matrix.compiler }} -std=c++17 -Wall -Wextra -Werror -pthread \
+            -Iinclude tests/test_rate_limiter.cpp -o test_rate_limiter
+          ./test_rate_limiter
+
+  thread-sanitizer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and run under ThreadSanitizer
+        run: |
+          g++ -std=c++17 -Wall -Wextra -pthread -fsanitize=thread \
+            -Iinclude tests/test_rate_limiter.cpp -o test_rate_limiter_tsan
+          ./test_rate_limiter_tsan
